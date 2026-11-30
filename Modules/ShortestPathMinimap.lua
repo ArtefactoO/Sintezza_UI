@@ -327,6 +327,15 @@ function Painter:PaintMarkers(count, map, snap, maxDistance, scale)
     self:RefreshMotion()
 end
 
+function Painter:SyncWorldLevel()
+    local level, current = self.host:GetFrameLevel(), self.frame:GetFrameLevel()
+    if not (Number(level) and Number(current)) then return false end
+    if current == level + 1 then return true end
+    if InCombat() or self.frame:IsProtected() then return false end
+    self.frame:SetFrameLevel(level + 1)
+    return true
+end
+
 function Painter:Draw()
     local host = self.host
     if (not self.world and host ~= _G.ShortestPathForeverMinimapRoute)
@@ -346,7 +355,8 @@ function Painter:Draw()
 
     local width, height = host:GetSize()
     local scale = host:GetEffectiveScale()
-    if not (Number(width) and width > 0 and Number(height) and height > 0 and Number(scale) and scale > 0) then
+    if not (Number(width) and width > 0 and Number(height) and height > 0 and Number(scale) and scale > 0)
+        or (self.world and not self:SyncWorldLevel()) then
         self:Clear(false)
         return
     end
@@ -372,7 +382,7 @@ local function Connect(host, world)
     }, Painter)
     self.frame = CreateFrame("Frame", nil, host:GetParent())
     self.frame:SetAllPoints(world and host.view.canvas or host)
-    self.frame:SetFrameLevel(host:GetFrameLevel() + 1)
+    if not world then self.frame:SetFrameLevel(host:GetFrameLevel() + 1) end
     self.frame:EnableMouse(false)
     self.onUpdate = function(frame, elapsed) self:Animate(frame, elapsed) end
     local function Draw() self:Draw() end
@@ -393,6 +403,12 @@ local function Connect(host, world)
     hooksecurefunc(host.strokeLayer, "SetAlpha", self.repaint)
     hooksecurefunc(host.strokeLayer.animation, "Play", self.repaint)
     if world then
+        -- The pooled pin can move above OpenMap's art after the route has been drawn.
+        if type(host.ApplyFrameLevel) == "function" then
+            hooksecurefunc(host, "ApplyFrameLevel", function()
+                if M.enabled and M.world == self and not self:SyncWorldLevel() then self:Clear(false) end
+            end)
+        end
         host:HookScript("OnHide", function()
             if M.enabled and M.world == self then self:DeferHide() end
         end)

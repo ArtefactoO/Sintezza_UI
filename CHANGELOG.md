@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.2
+
+- Fix Polestar 0.4.3 flight destination highlights on localized clients when Shortest Path Forever guides the route and automatic flights are off.
+- Keep gold route dots visible above OpenMap when Shortest Path Forever moves its world-map route to a new layer.
+
 ## 1.7.1
 
 - Improve the contrast of Queston Forever's quest chain counter in DialogueUI's dark theme.
